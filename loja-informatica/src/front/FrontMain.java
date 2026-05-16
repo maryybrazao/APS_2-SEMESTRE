@@ -1,334 +1,376 @@
 package front;
 
+import model.Fornecedor;
 import model.Produto;
+import repository.FornecedorRepository;
 import repository.ProdutoRepository;
+import service.FornecedorService;
 import service.ProdutoService;
 
 import java.util.List;
 import java.util.Scanner;
-import java.util.UUID;
 
 /*
- * Classe responsável pela interface com o usuário via terminal.
+ * Interface via terminal.
  *
- * Essa camada NÃO contém regras de negócio nem manipulação de JSON.
- * Apenas:
- * - coleta dados do usuário
- * - chama o service para processar
- * - exibe os resultados na tela
- *
- * Fluxo geral:
- * FrontMain → ProdutoService → ProdutoRepository → JsonUtil → arquivo .json
+ * O front apenas le dados, chama services e exibe resultados.
+ * Persistencia e regras de negocio ficam fora daqui.
  */
 public class FrontMain {
 
-    /*
-     * Scanner fica ouvindo o teclado o tempo todo.
-     * Tudo que o usuário digita passa por ele.
-     *
-     * "static" significa que pertence à classe toda,
-     * então todos os métodos conseguem usar sem precisar passar por parâmetro.
-     */
+    // Scanner unico para ler todas as entradas do terminal.
     static Scanner sc = new Scanner(System.in);
 
-    /*
-     * Service é quem vai processar todas as ações do sistema.
-     * Passamos um ProdutoRepository dentro dele porque o service
-     * precisa do repositório para salvar e carregar dados.
-     *
-     * Isso se chama injeção de dependência.
-     */
-    static ProdutoService service = new ProdutoService(new ProdutoRepository());
+    // Repositories guardam o acesso aos arquivos JSON.
+    static ProdutoRepository produtoRepo = new ProdutoRepository();
+    static FornecedorRepository fornecedorRepo = new FornecedorRepository();
+
+    // Services concentram validacoes e regras de negocio.
+    static ProdutoService produtoService = new ProdutoService(produtoRepo, fornecedorRepo);
+    static FornecedorService fornecedorService = new FornecedorService(fornecedorRepo);
 
     /*
      * Ponto de entrada do programa.
-     * Quando o usuário clica em executar, começa aqui. teste
+     * Mantem o menu aberto ate o usuario escolher a opcao 0.
      */
     public static void main(String[] args) {
-
-        /*
-         * Loop infinito — o menu aparece de novo toda vez que
-         * uma ação termina, até o usuário digitar 0.
-         */
         while (true) {
             exibirMenu();
 
-            // Lê o número digitado de forma segura
             int op = lerInt();
 
-            /*
-             * Limpa o Enter que sobra no teclado após digitar o número.
-             * Sem isso, a próxima leitura de texto pularia automaticamente.
-             */
-            sc.nextLine();
-
-            /*
-             * try/catch envolve o switch inteiro.
-             * Se qualquer erro acontecer dentro de uma ação
-             * (ex: "Estoque insuficiente", "Produto não encontrado"),
-             * ele captura e mostra a mensagem em vez de travar o programa.
-             */
             try {
-                /*
-                 * Direciona para o método certo conforme a opção digitada.
-                 * "default" trata qualquer número que não está no menu.
-                 */
                 switch (op) {
-                    case 1 -> cadastrar();
-                    case 2 -> listar();
-                    case 3 -> vender();
-                    case 4 -> buscar();
+                    case 1 -> cadastrarFornecedor();
+                    case 2 -> listarFornecedores();
+                    case 3 -> buscarFornecedorPorNome();
+                    case 4 -> cadastrarProduto();
+                    case 5 -> listarProdutos();
+                    case 6 -> listarProdutosOrdenados();
+                    case 7 -> buscarProdutoPorNome();
+                    case 8 -> filtrarProdutoPorCategoria();
+                    case 9 -> vender();
                     case 0 -> {
                         linha();
-                        System.out.println("  Encerrando o sistema. Até logo!");
+                        System.out.println("  Encerrando o sistema.");
                         linha();
-                        return; // encerra o programa
+                        return;
                     }
-                    default -> System.out.println("  ❌ Opção inválida.");
+                    default -> System.out.println("  Opcao invalida.");
                 }
             } catch (Exception e) {
-                System.out.println("\n  ❌ Erro: " + e.getMessage());
+                System.out.println("\n  Erro: " + e.getMessage());
             }
         }
     }
 
-    // ─────────────────────────────────────────
-    //  MENU
-    // ─────────────────────────────────────────
-
     /*
-     * Exibe o menu de opções na tela.
-     *
-     * System.out.println → imprime e pula linha
-     * System.out.print   → imprime sem pular linha
-     *                      (cursor fica na frente de "Opção:")
+     * Mostra o menu principal do sistema.
      */
     static void exibirMenu() {
         System.out.println();
         linha();
-        System.out.println("       LOJA DE INFORMÁTICA");
+        System.out.println("       LOJA DE INFORMATICA");
         linha();
-        System.out.println("  [1] Cadastrar produto");
-        System.out.println("  [2] Listar produtos");
-        System.out.println("  [3] Realizar venda");
-        System.out.println("  [4] Buscar por nome");
+        System.out.println("  [1] Cadastrar fornecedor");
+        System.out.println("  [2] Listar fornecedores");
+        System.out.println("  [3] Buscar fornecedor por nome");
+        System.out.println("  [4] Cadastrar produto");
+        System.out.println("  [5] Listar produtos");
+        System.out.println("  [6] Listar produtos ordenados");
+        System.out.println("  [7] Buscar produto por nome");
+        System.out.println("  [8] Filtrar produto por categoria");
+        System.out.println("  [9] Realizar venda");
         System.out.println("  [0] Sair");
         linha();
-        System.out.print("  Opção: ");
+        prompt("  Opcao: ");
     }
 
-    // ─────────────────────────────────────────
-    //  CADASTRAR
-    // ─────────────────────────────────────────
-
     /*
-     * Coleta os dados do novo produto e envia para o service cadastrar.
-     *
-     * O front NÃO valida nada aqui — essa responsabilidade é do service.
-     * Se algo estiver errado, o service vai lançar um erro
-     * que o try/catch do main vai capturar.
+     * Cadastra fornecedor, que e a segunda entidade de dados da APS.
      */
-    static void cadastrar() {
-        titulo("CADASTRAR PRODUTO");
+    static void cadastrarFornecedor() {
+        titulo("CADASTRAR FORNECEDOR");
 
-        // Coleta cada campo do produto um por um
-        System.out.print("  Nome: ");
+        prompt("  Nome: ");
         String nome = sc.nextLine();
 
-        System.out.print("  Categoria: ");
+        prompt("  CNPJ: ");
+        String cnpj = sc.nextLine();
+
+        prompt("  Telefone: ");
+        String telefone = sc.nextLine();
+
+        Fornecedor fornecedor = new Fornecedor(
+                fornecedorService.gerarProximoId(),
+                nome,
+                cnpj,
+                telefone
+        );
+
+        fornecedorService.cadastrar(fornecedor);
+
+        System.out.println("\n  Fornecedor cadastrado com sucesso!");
+        System.out.println("  ID gerado: " + fornecedor.getId());
+    }
+
+    /*
+     * Lista fornecedores ja ordenados pelo service.
+     */
+    static void listarFornecedores() {
+        titulo("FORNECEDORES CADASTRADOS");
+        imprimirFornecedores(fornecedorService.ordenar());
+    }
+
+    /*
+     * Busca fornecedores por parte do nome.
+     */
+    static void buscarFornecedorPorNome() {
+        titulo("BUSCAR FORNECEDOR POR NOME");
+
+        prompt("  Nome: ");
+        String nome = sc.nextLine();
+
+        List<Fornecedor> resultado = fornecedorService.buscarPorNome(nome);
+
+        if (resultado.isEmpty()) {
+            System.out.println("\n  Nenhum fornecedor encontrado para \"" + nome + "\".");
+            return;
+        }
+
+        imprimirFornecedores(resultado);
+    }
+
+    /*
+     * Produto novo precisa estar vinculado a um fornecedor existente.
+     */
+    static void cadastrarProduto() {
+        titulo("CADASTRAR PRODUTO");
+
+        List<Fornecedor> fornecedores = fornecedorService.ordenar();
+        if (fornecedores.isEmpty()) {
+            System.out.println("  Cadastre um fornecedor antes de cadastrar produtos.");
+            return;
+        }
+
+        System.out.println("  Fornecedores disponiveis:");
+        imprimirFornecedores(fornecedores);
+
+        prompt("  Nome: ");
+        String nome = sc.nextLine();
+
+        prompt("  Categoria: ");
         String categoria = sc.nextLine();
 
-        System.out.print("  Preço de venda: R$ ");
+        prompt("  Preco de venda: R$ ");
         double preco = lerDouble();
-        sc.nextLine(); // limpa o Enter após número decimal
 
-        System.out.print("  Estoque inicial: ");
+        prompt("  Estoque inicial: ");
         int estoque = lerInt();
-        sc.nextLine(); // limpa o Enter após número inteiro
 
-        /*
-         * Cria o objeto Produto com todos os dados coletados.
-         *
-         * UUID.randomUUID().toString() gera um ID único automático
-         * para cada produto, tipo: "bd64a0a0-4d9f-419b-bcc5-ed4a9f6f5f41"
-         * Nunca vai se repetir.
-         */
-        Produto p = new Produto(
-                UUID.randomUUID().toString(),
+        prompt("  ID ou nome do fornecedor: ");
+        String fornecedorBusca = sc.nextLine();
+
+        Fornecedor fornecedor = fornecedorService.buscarPorIdOuNome(fornecedorBusca);
+        if (fornecedor == null) {
+            throw new IllegalArgumentException("Fornecedor nao encontrado");
+        }
+
+        Produto produto = new Produto(
+                produtoService.gerarProximoId(),
                 nome,
                 categoria,
                 preco,
-                estoque
+                estoque,
+                fornecedor.getId()
         );
 
-        // Envia para o service validar e salvar no JSON
-        service.cadastrar(p);
+        produtoService.cadastrar(produto);
 
-        System.out.println("\n  ✔ Produto cadastrado com sucesso!");
-        System.out.println("  ID gerado: " + p.getId());
+        System.out.println("\n  Produto cadastrado com sucesso!");
+        System.out.println("  ID gerado: " + produto.getId());
     }
 
-    // ─────────────────────────────────────────
-    //  LISTAR
-    // ─────────────────────────────────────────
-
     /*
-     * Busca todos os produtos cadastrados e exibe na tela.
-     *
-     * O service busca do JSON via repository e retorna a lista.
+     * Lista produtos na ordem em que estao salvos.
      */
-    static void listar() {
+    static void listarProdutos() {
         titulo("PRODUTOS CADASTRADOS");
-
-        // Pede a lista de produtos para o service
-        List<Produto> lista = service.listar();
-
-        /*
-         * Verifica se a lista está vazia antes de tentar exibir.
-         * "return" sai do método imediatamente.
-         */
-        if (lista.isEmpty()) {
-            System.out.println("  Nenhum produto cadastrado.");
-            return;
-        }
-
-        /*
-         * Percorre cada produto da lista um por um.
-         * "p" representa o produto atual em cada volta do loop.
-         *
-         * String.format("%.2f", valor) formata o número com
-         * sempre 2 casas decimais. Ex: 100.0 vira 100,00
-         */
-        for (Produto p : lista) {
-            System.out.println();
-            System.out.println("  Nome     : " + p.getNome());
-            System.out.println("  Categoria: " + p.getCategoria());
-            System.out.println("  Preço    : R$ " + String.format("%.2f", p.getPrecoVenda()));
-            System.out.println("  Estoque  : " + p.getEstoque() + " un.");
-            System.out.println("  ID       : " + p.getId());
-            separador();
-        }
-
-        // Exibe o total de produtos encontrados
-        System.out.println("  Total: " + lista.size() + " produto(s).");
+        imprimirProdutosCompletos(produtoService.listar());
     }
 
-    // ─────────────────────────────────────────
-    //  VENDER
-    // ─────────────────────────────────────────
-
     /*
-     * Realiza a venda de um produto e exibe o resumo da transação.
-     *
-     * IMPORTANTE: buscamos o produto ANTES de executar a venda
-     * para guardar o preço original. Depois da venda, o estoque
-     * já foi reduzido — então é mais seguro pegar os dados antes.
+     * Lista produtos ordenados por nome e preco.
      */
-    static void vender() {
-        titulo("REALIZAR VENDA");
-
-        System.out.print("  ID do produto: ");
-        String id = sc.nextLine();
-
-        /*
-         * Busca o produto pelo ID antes de vender.
-         * Precisamos do preço para calcular o total da transação.
-         *
-         * Se retornar null, significa que nenhum produto
-         * foi encontrado com esse ID.
-         */
-        Produto produto = service.buscarPorId(id);
-        if (produto == null) {
-            System.out.println("\n  ❌ Produto não encontrado.");
-            return;
-        }
-
-        System.out.print("  Quantidade: ");
-        int qtd = lerInt();
-        sc.nextLine(); // limpa o Enter após número inteiro
-
-        // Executa a venda — o service vai reduzir o estoque e salvar
-        service.vender(id, qtd);
-
-        /*
-         * Calcula o total da transação.
-         * Fórmula: preço de venda × quantidade vendida
-         * Ex: R$ 100,00 × 3 unidades = R$ 300,00
-         */
-        double total = produto.getPrecoVenda() * qtd;
-
-        // Exibe o resumo completo da venda
-        System.out.println("\n  ✔ Venda realizada com sucesso!");
-        separador();
-        System.out.println("  Produto   : " + produto.getNome());
-        System.out.println("  Quantidade: " + qtd + " un.");
-        System.out.println("  Preço unit: R$ " + String.format("%.2f", produto.getPrecoVenda()));
-        System.out.println("  Total     : R$ " + String.format("%.2f", total));
-        separador();
+    static void listarProdutosOrdenados() {
+        titulo("PRODUTOS ORDENADOS");
+        imprimirProdutosCompletos(produtoService.ordenar());
     }
 
-    // ─────────────────────────────────────────
-    //  BUSCAR POR NOME
-    // ─────────────────────────────────────────
-
     /*
-     * Busca produtos pelo nome e exibe os resultados.
-     *
-     * A busca não diferencia maiúsculas de minúsculas
-     * e não precisa digitar o nome completo.
-     * Ex: digitar "mou" encontra "Mouse Gamer".
+     * Busca produtos por parte do nome.
      */
-    static void buscar() {
-        titulo("BUSCAR POR NOME");
+    static void buscarProdutoPorNome() {
+        titulo("BUSCAR PRODUTO POR NOME");
 
-        System.out.print("  Nome: ");
+        prompt("  Nome: ");
         String nome = sc.nextLine();
 
-        // O service filtra os produtos que contém o texto digitado
-        List<Produto> resultado = service.buscarPorNome(nome);
+        List<Produto> resultado = produtoService.buscarPorNome(nome);
 
-        // Se não encontrou nenhum, avisa e sai do método
         if (resultado.isEmpty()) {
             System.out.println("\n  Nenhum produto encontrado para \"" + nome + "\".");
             return;
         }
 
-        System.out.println("\n  " + resultado.size() + " produto(s) encontrado(s):\n");
+        imprimirProdutosCompletos(resultado);
+    }
 
-        // Exibe cada produto encontrado
-        for (Produto p : resultado) {
-            System.out.println("  Nome     : " + p.getNome());
-            System.out.println("  Categoria: " + p.getCategoria());
-            System.out.println("  Preço    : R$ " + String.format("%.2f", p.getPrecoVenda()));
-            System.out.println("  Estoque  : " + p.getEstoque() + " un.");
-            System.out.println("  ID       : " + p.getId());
+    /*
+     * Filtra produtos pela categoria digitada.
+     */
+    static void filtrarProdutoPorCategoria() {
+        titulo("FILTRAR PRODUTO POR CATEGORIA");
+
+        prompt("  Categoria: ");
+        String categoria = sc.nextLine();
+
+        List<Produto> resultado = produtoService.filtrarPorCategoria(categoria);
+
+        if (resultado.isEmpty()) {
+            System.out.println("\n  Nenhum produto encontrado na categoria \"" + categoria + "\".");
+            return;
+        }
+
+        imprimirProdutosCompletos(resultado);
+    }
+
+    /*
+     * Realiza uma venda usando ID ou nome do produto.
+     */
+    static void vender() {
+        titulo("REALIZAR VENDA");
+
+        List<Produto> produtos = produtoService.listar();
+        if (produtos.isEmpty()) {
+            System.out.println("  Nenhum produto cadastrado.");
+            return;
+        }
+
+        System.out.println("  Produtos disponiveis:");
+        imprimirProdutosParaVenda(produtos);
+
+        prompt("  ID ou nome do produto: ");
+        String produtoBusca = sc.nextLine();
+
+        Produto produto = produtoService.buscarPorIdOuNome(produtoBusca);
+        if (produto == null) {
+            System.out.println("\n  Produto nao encontrado.");
+            return;
+        }
+
+        prompt("  Quantidade: ");
+        int qtd = lerInt();
+
+        produtoService.vender(produto.getId(), qtd);
+
+        double total = produto.getPrecoVenda() * qtd;
+
+        System.out.println("\n  Venda realizada com sucesso!");
+        separador();
+        System.out.println("  Produto   : " + produto.getNome());
+        System.out.println("  Quantidade: " + qtd + " un.");
+        System.out.println("  Preco unit: R$ " + String.format("%.2f", produto.getPrecoVenda()));
+        System.out.println("  Total     : R$ " + String.format("%.2f", total));
+        separador();
+    }
+
+    /*
+     * Exibe fornecedores em formato amigavel para o terminal.
+     */
+    static void imprimirFornecedores(List<Fornecedor> fornecedores) {
+        if (fornecedores.isEmpty()) {
+            System.out.println("  Nenhum fornecedor cadastrado.");
+            return;
+        }
+
+        for (Fornecedor f : fornecedores) {
+            System.out.println();
+            System.out.println("  ID      : " + f.getId());
+            System.out.println("  Nome    : " + f.getNome());
+            System.out.println("  CNPJ    : " + f.getCnpj());
+            System.out.println("  Telefone: " + f.getTelefone());
+            separador();
+        }
+
+        System.out.println("  Total: " + fornecedores.size() + " fornecedor(es).");
+    }
+
+    /*
+     * Exibe todos os dados importantes do produto.
+     */
+    static void imprimirProdutosCompletos(List<Produto> produtos) {
+        if (produtos.isEmpty()) {
+            System.out.println("  Nenhum produto cadastrado.");
+            return;
+        }
+
+        for (Produto p : produtos) {
+            System.out.println();
+            System.out.println("  ID           : " + p.getId());
+            System.out.println("  Nome         : " + p.getNome());
+            System.out.println("  Categoria    : " + p.getCategoria());
+            System.out.println("  Preco        : R$ " + String.format("%.2f", p.getPrecoVenda()));
+            System.out.println("  Estoque      : " + p.getEstoque() + " un.");
+            System.out.println("  Fornecedor ID: " + mostrarFornecedorId(p.getFornecedorId()));
+            separador();
+        }
+
+        System.out.println("  Total: " + produtos.size() + " produto(s).");
+    }
+
+    /*
+     * Exibe somente os campos necessarios para escolher um produto na venda.
+     */
+    static void imprimirProdutosParaVenda(List<Produto> produtos) {
+        for (Produto p : produtos) {
+            System.out.println();
+            System.out.println("  ID     : " + p.getId());
+            System.out.println("  Nome   : " + p.getNome());
+            System.out.println("  Preco  : R$ " + String.format("%.2f", p.getPrecoVenda()));
+            System.out.println("  Estoque: " + p.getEstoque() + " un.");
             separador();
         }
     }
 
-    // ─────────────────────────────────────────
-    //  UTILITÁRIOS DE EXIBIÇÃO
-    // ─────────────────────────────────────────
+    /*
+     * Trata produtos antigos que ainda nao tinham fornecedorId.
+     */
+    static String mostrarFornecedorId(String fornecedorId) {
+        if (fornecedorId == null || fornecedorId.isBlank()) {
+            return "Nao informado";
+        }
+
+        return fornecedorId;
+    }
 
     /*
-     * Métodos auxiliares de formatação.
-     *
-     * Em vez de repetir as linhas de separação em todo lugar,
-     * criamos métodos e chamamos eles onde precisar.
-     * Isso evita duplicação de código.
+     * Linha visual usada no menu e nos titulos.
      */
-
-    // Linha grossa — usada no menu e títulos
     static void linha() {
         System.out.println("  ================================");
     }
 
-    // Linha fina — usada para separar produtos na listagem
+    /*
+     * Separador usado entre itens listados.
+     */
     static void separador() {
         System.out.println("  --------------------------------");
     }
 
-    // Título de seção — usa linha() internamente
+    /*
+     * Imprime um titulo padronizado para cada tela.
+     */
     static void titulo(String texto) {
         System.out.println();
         linha();
@@ -336,38 +378,43 @@ public class FrontMain {
         linha();
     }
 
-    // ─────────────────────────────────────────
-    //  UTILITÁRIOS DE LEITURA SEGURA
-    // ─────────────────────────────────────────
-
     /*
-     * Lê um número inteiro de forma segura.
-     *
-     * sc.hasNextInt() verifica se o que foi digitado é um número inteiro
-     * ANTES de tentar ler. Se não for (ex: usuário digitou "abc"),
-     * o while descarta com sc.next() e pede de novo.
-     *
-     * Sem isso, o programa travaria se o usuário digitasse errado.
+     * Mostra uma pergunta e forca o texto a aparecer antes da leitura.
+     * Isso ajuda em consoles que demoram para atualizar a tela.
      */
-    static int lerInt() {
-        while (!sc.hasNextInt()) {
-            System.out.print("  ❌ Digite um número válido: ");
-            sc.next(); // descarta o valor inválido
-        }
-        return sc.nextInt();
+    static void prompt(String texto) {
+        System.out.print(texto);
+        System.out.flush();
     }
 
     /*
-     * Lê um número decimal de forma segura.
-     *
-     * Funciona igual ao lerInt(), mas para números com casas decimais.
-     * Ex: 99.90, 150.00
+     * Le numeros inteiros sem deixar o programa travar com texto invalido.
+     */
+    static int lerInt() {
+        while (true) {
+            String entrada = sc.nextLine().trim();
+
+            try {
+                return Integer.parseInt(entrada);
+            } catch (NumberFormatException e) {
+                prompt("  Digite um numero valido: ");
+            }
+        }
+    }
+
+    /*
+     * Le numeros decimais sem deixar o programa travar com texto invalido.
+     * Aceita ponto ou virgula como separador decimal.
      */
     static double lerDouble() {
-        while (!sc.hasNextDouble()) {
-            System.out.print("  ❌ Digite um valor válido (ex: 99.90): ");
-            sc.next(); // descarta o valor inválido
+        while (true) {
+            String entrada = sc.nextLine().trim().replace(",", ".");
+
+            try {
+                return Double.parseDouble(entrada);
+            } catch (NumberFormatException e) {
+                prompt("  Digite um valor valido (ex: 99.90 ou 99,90): ");
+            }
         }
-        return sc.nextDouble();
     }
 }

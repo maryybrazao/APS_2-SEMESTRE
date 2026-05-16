@@ -7,38 +7,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 /*
- * Classe responsável pela persistência dos dados.
- * 
- * Atua como camada de acesso a dados (DAO),
- * sendo responsável por:
- * - salvar informações no JSON
- * - carregar informações do JSON
- * 
- * IMPORTANTE:
- * Esta classe NÃO contém regras de negócio.
- * Apenas manipulação de dados.
+ * Repositorio de Produto.
+ *
+ * Responsavel somente por salvar e carregar produtos.
+ * Regras de negocio ficam no ProdutoService.
  */
 public class ProdutoRepository {
 
-    // Caminho do arquivo JSON onde os produtos são armazenados
+    // Arquivo JSON usado para persistir os produtos.
     private static final String FILE = "data/produtos.json";
 
-    // Lista em memória dos produtos
+    // Lista mantida em memoria enquanto o sistema esta aberto.
     private List<Produto> produtos;
 
     /*
-     * Ao criar o repositório, os dados são carregados automaticamente.
-     * Isso garante que o sistema sempre comece com os dados persistidos.
+     * Carrega os dados assim que o repositorio e criado.
      */
     public ProdutoRepository() {
         carregar();
     }
 
     /*
-     * Carrega os dados do arquivo JSON para memória.
-     * 
-     * Caso o arquivo não exista ou esteja vazio,
-     * inicializa uma lista vazia para evitar erros.
+     * Le o JSON e preenche a lista em memoria.
+     * Se o arquivo nao existir, a lista comeca vazia.
      */
     public void carregar() {
         produtos = JsonUtil.carregar(FILE, Produto[].class);
@@ -49,17 +40,14 @@ public class ProdutoRepository {
     }
 
     /*
-     * Salva a lista atual no arquivo JSON.
-     * 
-     * Esse método é chamado sempre que ocorre uma alteração,
-     * garantindo persistência dos dados.
+     * Salva o estado atual da lista no JSON.
      */
     public void salvar() {
         JsonUtil.salvar(produtos, FILE);
     }
 
     /*
-     * Adiciona um novo produto à lista e salva automaticamente.
+     * Adiciona um produto e salva automaticamente.
      */
     public void adicionar(Produto p) {
         produtos.add(p);
@@ -74,13 +62,11 @@ public class ProdutoRepository {
     }
 
     /*
-     * Busca um produto pelo ID.
-     * 
-     * Utiliza Stream API para filtrar a lista de forma eficiente.
+     * Busca pela chave unica do produto.
      */
     public Produto buscarPorId(String id) {
         return produtos.stream()
-                .filter(p -> p.getId().equals(id))
+                .filter(p -> p.getId() != null && p.getId().equals(id))
                 .findFirst()
                 .orElse(null);
     }

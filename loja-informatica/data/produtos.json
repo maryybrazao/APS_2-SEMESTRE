@@ -1,51 +1,10 @@
 [
   {
-    "id": "bd64a0a0-4d9f-419b-bcc5-ed4a9f6f5f41",
-    "nome": "Lucas",
-    "categoria": "geral",
-    "precoVenda": 100.0,
-    "estoque": 10
-  },
-  {
-    "id": "ac5cb950-1439-41e4-8a24-b94830793fa2",
-    "nome": "Fernando",
-    "categoria": "geral",
-    "precoVenda": 100.0,
-    "estoque": 10
-  },
-  {
-    "id": "6cb476d5-08cf-49b9-90e9-c382348aeb20",
-    "nome": "MARIANNA",
-    "categoria": "geral",
-    "precoVenda": 100.0,
-    "estoque": 0
-  },
-  {
-    "id": "0774986e-b5f0-4a07-b1a3-9134b1fb7a75",
-    "nome": "celular",
-    "categoria": "geral",
-    "precoVenda": 100.0,
-    "estoque": 10
-  },
-  {
-    "id": "38037bbd-524f-4940-9d88-22b784cdae8d",
-    "nome": "Marianna",
-    "categoria": "Pessoa",
-    "precoVenda": 1.0,
-    "estoque": 0
-  },
-  {
-    "id": "a2b25f54-e233-4f6f-9679-5a399f3d4d03",
-    "nome": "iphone 17",
-    "categoria": "eletronicos",
-    "precoVenda": 10000.0,
-    "estoque": 3
-  },
-  {
-    "id": "cadde3ff-2133-4bb5-b081-d2a537842fc3",
-    "nome": "iphone 15",
-    "categoria": "eletronicos",
-    "precoVenda": 5000.0,
-    "estoque": 3
+    "id": "P001",
+    "nome": "Mouse Gamer",
+    "categoria": "Perifericos",
+    "precoVenda": 149.9,
+    "estoque": 10,
+    "fornecedorId": "F001"
   }
 ]

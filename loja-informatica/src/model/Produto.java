@@ -1,55 +1,59 @@
 package model;
 
 /*
- * Classe de modelo (Model) que representa a entidade Produto.
+ * Entidade Produto.
  *
- * Responsabilidade:
- * - Armazenar os dados do produto
- * - Garantir pequenas regras de consistência do próprio objeto
- *
- * Faz parte da camada de domínio do sistema e é usada por todas as outras camadas
- * (service, repository e front).
+ * Representa um item vendido pela loja de informatica.
+ * Cada produto tem uma chave unica (id) e se relaciona com Fornecedor
+ * pelo campo fornecedorId.
  */
 public class Produto {
 
-    // Identificador único do produto (usado para buscas e controle)
+    // Identificador unico do produto. Exemplo: P001.
     private String id;
 
-    // Nome do produto
+    // Nome comercial do produto.
     private String nome;
 
-    // Categoria do produto (ex: hardware, periféricos, acessórios)
-    // Agora está sendo utilizada no sistema para organização e exibição
+    // Categoria usada para filtros e organizacao.
     private String categoria;
 
-    // Preço de venda do produto
+    // Preco usado nas vendas.
     private double precoVenda;
 
-    // Quantidade disponível em estoque
+    // Quantidade disponivel para venda.
     private int estoque;
 
+    // ID do fornecedor vinculado ao produto.
+    // Pode ser null em produtos antigos salvos antes dessa relacao existir.
+    private String fornecedorId;
+
     /*
-     * Construtor vazio necessário para a biblioteca Gson.
-     * Ele permite que o objeto seja reconstruído a partir do JSON.
+     * Construtor vazio obrigatorio para o Gson recriar objetos a partir do JSON.
      */
     public Produto() {}
 
     /*
-     * Construtor completo usado na criação de novos produtos no sistema.
+     * Construtor completo usado nos novos cadastros.
      */
     public Produto(String id, String nome, String categoria,
-                   double precoVenda, int estoque) {
+                   double precoVenda, int estoque, String fornecedorId) {
         this.id = id;
         this.nome = nome;
         this.categoria = categoria;
         this.precoVenda = precoVenda;
         this.estoque = estoque;
+        this.fornecedorId = fornecedorId;
     }
 
     /*
-     * Getters (encapsulamento)
-     * Permitem acesso controlado aos atributos privados.
+     * Construtor mantido para compatibilidade com codigo antigo.
      */
+    public Produto(String id, String nome, String categoria,
+                   double precoVenda, int estoque) {
+        this(id, nome, categoria, precoVenda, estoque, null);
+    }
+
     public String getId() { return id; }
 
     public String getNome() { return nome; }
@@ -60,18 +64,16 @@ public class Produto {
 
     public int getEstoque() { return estoque; }
 
+    public String getFornecedorId() { return fornecedorId; }
+
     /*
-     * Regra de negócio simples:
-     * reduz o estoque após uma venda.
-     *
-     * Proteção aplicada:
-     * - impede valores inválidos (quantidade <= 0)
-     * - evita estoque negativo
+     * Reduz o estoque apos uma venda.
+     * Protege contra quantidade invalida e estoque negativo.
      */
     public void reduzirEstoque(int qtd) {
 
         if (qtd <= 0) {
-            throw new IllegalArgumentException("Quantidade inválida");
+            throw new IllegalArgumentException("Quantidade invalida");
         }
 
         if (this.estoque < qtd) {
@@ -82,20 +84,19 @@ public class Produto {
     }
 
     /*
-     * Método auxiliar opcional para aumentar estoque (compra de fornecedor)
+     * Aumenta o estoque quando a loja recebe mais unidades.
      */
     public void aumentarEstoque(int qtd) {
 
         if (qtd <= 0) {
-            throw new IllegalArgumentException("Quantidade inválida");
+            throw new IllegalArgumentException("Quantidade invalida");
         }
 
         this.estoque += qtd;
     }
 
     /*
-     * Método opcional para facilitar exibição no terminal.
-     * Ajuda no front e melhora leitura dos dados.
+     * Facilita a visualizacao do objeto durante testes no terminal.
      */
     @Override
     public String toString() {
@@ -105,6 +106,7 @@ public class Produto {
                 ", categoria='" + categoria + '\'' +
                 ", precoVenda=" + precoVenda +
                 ", estoque=" + estoque +
+                ", fornecedorId='" + fornecedorId + '\'' +
                 '}';
     }
 }

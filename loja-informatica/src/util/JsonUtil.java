@@ -3,34 +3,33 @@ package util;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-import java.io.*;
-import java.util.*;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /*
- * Classe utilitária responsável pela manipulação de arquivos JSON.
- * 
- * Centraliza operações de:
- * - leitura
- * - escrita
- * 
- * Isso evita duplicação de código e melhora a organização do sistema.
+ * Classe utilitaria para persistencia em JSON.
+ *
+ * Centraliza a leitura e escrita dos arquivos para evitar codigo repetido
+ * nos repositories.
  */
 public class JsonUtil {
 
+    // PrettyPrinting deixa o JSON mais facil de ler no arquivo.
     private static final Gson gson =
             new GsonBuilder().setPrettyPrinting().create();
 
     /*
-     * Salva uma lista de objetos no arquivo JSON.
-     * 
-     * Cria automaticamente o diretório caso não exista,
-     * tornando o sistema independente de configuração manual.
+     * Salva uma lista de objetos no arquivo informado.
+     * A pasta do arquivo e criada automaticamente se nao existir.
      */
     public static <T> void salvar(List<T> lista, String arquivo) {
         try {
             File file = new File(arquivo);
 
-            // Garante que a pasta exista
             file.getParentFile().mkdirs();
 
             try (FileWriter writer = new FileWriter(file)) {
@@ -43,10 +42,8 @@ public class JsonUtil {
     }
 
     /*
-     * Carrega dados do JSON e converte para lista.
-     * 
-     * Caso o arquivo não exista, retorna lista vazia.
-     * Isso evita falhas no sistema.
+     * Carrega um arquivo JSON e converte para lista.
+     * Retorna lista vazia quando o arquivo nao existe ou esta vazio.
      */
     public static <T> List<T> carregar(String arquivo, Class<T[]> clazz) {
         try {

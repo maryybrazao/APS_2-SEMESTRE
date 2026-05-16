@@ -6,6 +6,6 @@
 		</attributes>
 	</classpathentry>
 	<classpathentry kind="src" path="src"/>
-	<classpathentry kind="lib" path="C:/Users/marianna.silva/OneDrive - HM ENGENHARIA/Área de Trabalho/loja-informatica/gson-2.10.1.jar"/>
+	<classpathentry kind="lib" path="gson-2.10.1.jar"/>
 	<classpathentry kind="output" path="bin"/>
 </classpath>
